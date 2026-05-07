@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { Gauge, CheckCircle2, AlertTriangle, XCircle, ThermometerSnowflake, Zap, Plus, Minus } from 'lucide-react'
+import { Gauge, CheckCircle2, AlertTriangle, XCircle, ThermometerSnowflake, Zap, Plus, Minus, Info } from 'lucide-react'
 import { type SolarPanel, inverterLimits } from '@/lib/solar-panels'
 
 interface ResultsTableProps {
@@ -11,17 +11,20 @@ interface ResultsTableProps {
 const FROST_TEMPERATURE = -28
 
 function SafetyMeter({ percentage }: { percentage: number }) {
-  let colorClass = 'bg-emerald-500'
-  let textColor = 'text-emerald-500'
+  // Базові значення для "Мінімально" (70-85%)
+  let colorClass = 'bg-emerald-400'
+  let textColor = 'text-emerald-400'
   let Icon = CheckCircle2
-  let label = 'Безпечно'
+  let label = 'Мінімально'
 
   if (percentage > 100) {
     colorClass = 'bg-rose-600'; textColor = 'text-rose-500'; Icon = XCircle; label = 'Перевищення'
   } else if (percentage > 95) {
-    colorClass = 'bg-rose-500'; textColor = 'text-rose-500'; Icon = XCircle; label = 'Критично'
+    colorClass = 'bg-yellow-500'; textColor = 'text-yellow-500'; Icon = AlertTriangle; label = 'Максимально'
   } else if (percentage > 85) {
-    colorClass = 'bg-amber-500'; textColor = 'text-amber-500'; Icon = AlertTriangle; label = 'Обережно'
+    colorClass = 'bg-emerald-500'; textColor = 'text-emerald-500'; Icon = CheckCircle2; label = 'Оптимально'
+  } else if (percentage < 70) {
+    colorClass = 'bg-sky-400'; textColor = 'text-sky-400'; Icon = Info; label = 'Замало'
   }
 
   return (
@@ -43,11 +46,9 @@ function SafetyMeter({ percentage }: { percentage: number }) {
   )
 }
 
-// Окремий компонент для рядка, щоб керувати кількістю панелей
 function ResultRow({ limit, vFrostSingle }: { limit: number, vFrostSingle: number }) {
   const [panelCount, setPanelCount] = useState(0)
 
-  // Якщо користувач вибрав іншу панель, скидаємо кількість на оптимальну
   useEffect(() => {
     setPanelCount(vFrostSingle > 0 ? Math.floor(limit / vFrostSingle) : 0)
   }, [limit, vFrostSingle])
@@ -139,7 +140,7 @@ export function ResultsTable({ panel }: ResultsTableProps) {
               <th className="px-6 py-4">Ліміт інвертора</th>
               <th className="px-6 py-4 text-center">Панелей</th>
               <th className="px-6 py-4 text-center">Напруга системи</th>
-              <th className="px-6 py-4 min-w-[180px]">Безпека</th>
+              <th className="px-6 py-4 min-w-[180px]">Статус</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-white/5">
