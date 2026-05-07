@@ -5,29 +5,18 @@ import './globals.css'
 
 const _geist = Geist({ subsets: ["latin"] });
 const _geistMono = Geist_Mono({ subsets: ["latin"] });
-
 export const metadata: Metadata = {
-  title: 'Конфігуратор сонячних стрінгів | Solar String Calculator',
-  description: 'Розрахунок оптимальної конфігурації сонячних панелей для українських кліматичних умов',
-  generator: 'v0.app',
-  icons: {
-    icon: [
-      {
-        url: '/icon-light-32x32.png',
-        media: '(prefers-color-scheme: light)',
-      },
-      {
-        url: '/icon-dark-32x32.png',
-        media: '(prefers-color-scheme: dark)',
-      },
-      {
-        url: '/icon.svg',
-        type: 'image/svg+xml',
-      },
-    ],
-    apple: '/apple-icon.png',
+  title: "TIM-Energy STRINGS",
+  description: "Інженерний калькулятор сонячних стрінгів",
+  manifest: "/manifest.json",
+  themeColor: "#f97316",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "STRINGS",
   },
-}
+};
+
 
 export default function RootLayout({
   children,
