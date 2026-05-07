@@ -3,21 +3,33 @@ import { NextResponse } from 'next/server'
 
 const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!)
 
+const smartQueryFormat = (text: string) => {
+  const map: Record<string, string> = { 
+    'М': 'M', 'м': 'm', 'А': 'A', 'а': 'a', 'В': 'B', 'в': 'b', 
+    'С': 'C', 'с': 'c', 'Е': 'E', 'е': 'e', 'О': 'O', 'о': 'o', 
+    'Р': 'P', 'р': 'p', 'Х': 'X', 'х': 'x', 'І': 'I', 'і': 'i', 'Т': 'T', 'т': 't'
+  };
+  let normalized = text.split('').map(c => map[c] || c).join('');
+  normalized = normalized.replace(/([0-9])([a-zA-Z])/g, '$1%$2').replace(/([a-zA-Z])([0-9])/g, '$1%$2');
+  normalized = normalized.replace(/[- ]/g, '%');
+  return normalized;
+}
+
 export async function POST(req: Request) {
   try {
     const { query, action } = await req.json()
 
-    // 1. Швидкий пошук у базі (використовується для підказок при вводі)
     if (action === 'suggest') {
+      const formattedQuery = smartQueryFormat(query)
+      // ЗМІНЕНО: тепер шукаємо і в моделі, і в виробнику через оператор OR
       const { data } = await supabase
         .from('solar_panels')
         .select('*')
-        .ilike('model', `%${query}%`)
-        .limit(5)
+        .or(`model.ilike.%${formattedQuery}%,manufacturer.ilike.%${formattedQuery}%`)
+        .limit(15) // Збільшив ліміт, бо по виробнику може бути багато результатів
       return NextResponse.json(data || [])
     }
 
-    // 2. Повний пошук (якщо користувач натиснув кнопку "Шукати в інтернеті")
     if (action === 'web') {
       const res = await fetch('https://api.perplexity.ai/chat/completions', {
         method: 'POST',
@@ -26,7 +38,7 @@ export async function POST(req: Request) {
           model: "sonar",
           messages: [
             { role: "system", content: "Return ONLY JSON: {\"pdf_url\": \"...\", \"models\": [{\"model\": \"...\", \"manufacturer\": \"...\", \"power\": 580, \"voc\": 51.1, \"temp_coeff\": -0.28}]}" },
-            { role: "user", content: `Specs for: ${query}` }
+            { role: "user", content: `Specs for solar panel: ${query}` }
           ]
         })
       })

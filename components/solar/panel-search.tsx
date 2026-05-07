@@ -18,7 +18,6 @@ export function PanelSearch({ onSelectPanel, selectedPanel, onSearchWeb, isLoadi
   const [dbResults, setDbResults] = useState<SolarPanel[]>([])
   const [isSearchingDb, setIsSearchingDb] = useState(false)
 
-  // Пошук у базі даних при зміні тексту
   useEffect(() => {
     const searchDb = async () => {
       if (query.length < 2) {
@@ -37,16 +36,31 @@ export function PanelSearch({ onSelectPanel, selectedPanel, onSearchWeb, isLoadi
       finally { setIsSearchingDb(false); }
     };
 
-    const timer = setTimeout(searchDb, 300); // Затримка, щоб не спамити базу
+    const timer = setTimeout(searchDb, 300);
     return () => clearTimeout(timer);
   }, [query]);
 
-  // Об'єднуємо статичні панелі та панелі з бази, видаляючи дублікати
   const allFilteredPanels = useMemo(() => {
-    const lowerQuery = query.toLowerCase();
-    const local = staticPanels.filter(p => p.model.toLowerCase().includes(lowerQuery));
+    if (!query) return [];
+
+    const normalizeLocal = (str: string) => {
+      if (!str) return "";
+      const map: Record<string, string> = { 'м': 'm', 'а': 'a', 'в': 'b', 'с': 'c', 'е': 'e', 'о': 'o', 'р': 'p', 'х': 'x', 'і': 'i', 'т': 't' };
+      return str.toLowerCase()
+                .split('')
+                .map(c => map[c] || c)
+                .join('')
+                .replace(/[- ]/g, '');
+    };
+
+    const cleanQuery = normalizeLocal(query);
     
-    // Створюємо карту унікальних моделей (пріоритет базі даних)
+    // ЗМІНЕНО: Фільтруємо і за моделлю, і за виробником
+    const local = staticPanels.filter(p => 
+      normalizeLocal(p.model).includes(cleanQuery) || 
+      normalizeLocal(p.manufacturer).includes(cleanQuery)
+    );
+    
     const uniqueMap = new Map();
     [...local, ...dbResults].forEach(p => uniqueMap.set(p.model, p));
     
@@ -64,7 +78,7 @@ export function PanelSearch({ onSelectPanel, selectedPanel, onSearchWeb, isLoadi
         </div>
         <Input
           type="text"
-          placeholder="Введіть модель панелі..."
+          placeholder="Введіть модель або виробника (наприклад: Longi)..."
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onFocus={() => setIsFocused(true)}
@@ -87,11 +101,10 @@ export function PanelSearch({ onSelectPanel, selectedPanel, onSearchWeb, isLoadi
                     <div>
                       <div className="flex items-center gap-2">
                         <p className="font-bold text-white group-hover:text-orange-400">{panel.model}</p>
-                        {/* Позначка, якщо панель знайдена в базі даних */}
                         {!staticPanels.find(p => p.model === panel.model) && (
                           <span title="З бази даних" className="flex items-center">
-  <Database className="h-3 w-3 text-blue-400 opacity-60" />
-</span>
+                            <Database className="h-3 w-3 text-blue-400 opacity-60" />
+                          </span>
                         )}
                       </div>
                       <p className="text-xs text-muted-foreground">{panel.manufacturer} • {panel.power}W</p>
@@ -103,7 +116,7 @@ export function PanelSearch({ onSelectPanel, selectedPanel, onSearchWeb, isLoadi
             </ul>
           ) : (
             <div className="px-6 py-10 text-center flex flex-col items-center">
-              <p className="text-muted-foreground mb-4">Модель не знайдена ні в каталозі, ні в базі.</p>
+              <p className="text-muted-foreground mb-4">Модель або виробник не знайдені.</p>
               <button
                 onClick={() => onSearchWeb(query)}
                 className="px-6 py-3 bg-orange-500 hover:bg-orange-600 text-white rounded-xl font-bold flex items-center gap-2 transition-all active:scale-95"
