@@ -8,10 +8,7 @@ interface ResultsTableProps {
   panel: SolarPanel
 }
 
-const FROST_TEMPERATURE = -28
-
 function SafetyMeter({ percentage }: { percentage: number }) {
-  // Базові значення для "Мінімально" (70-85%)
   let colorClass = 'bg-emerald-400'
   let textColor = 'text-emerald-400'
   let Icon = CheckCircle2
@@ -49,6 +46,7 @@ function SafetyMeter({ percentage }: { percentage: number }) {
 function ResultRow({ limit, vFrostSingle }: { limit: number, vFrostSingle: number }) {
   const [panelCount, setPanelCount] = useState(0)
 
+  // Перераховуємо кількість панелей при зміні моделі АБО при зміні температури
   useEffect(() => {
     setPanelCount(vFrostSingle > 0 ? Math.floor(limit / vFrostSingle) : 0)
   }, [limit, vFrostSingle])
@@ -98,34 +96,59 @@ function ResultRow({ limit, vFrostSingle }: { limit: number, vFrostSingle: numbe
 }
 
 export function ResultsTable({ panel }: ResultsTableProps) {
+  // Додаємо стан для температури (за замовчуванням -28)
+  const [frostTemp, setFrostTemp] = useState(-28)
+
   const voc = Number(panel.voc) || 0
   const coeff = Number((panel as any).tempCoeff || (panel as any).temp_coeff || 0)
   
+  // Рахуємо напругу на основі обраної температури
   const vFrostSingle = voc > 0 
-    ? voc * (1 + (coeff / 100) * (FROST_TEMPERATURE - 25)) 
+    ? voc * (1 + (coeff / 100) * (frostTemp - 25)) 
     : 0
 
   return (
     <div className="glass rounded-2xl overflow-hidden border border-white/10 shadow-2xl bg-gradient-to-b from-white/5 to-transparent">
       <div className="px-6 py-6 border-b border-white/10 bg-white/5">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="space-y-1">
+        <div className="flex flex-col md:flex-row md:items-start justify-between gap-6">
+          <div className="space-y-3">
             <div className="flex items-center gap-2">
               <div className="p-2 bg-blue-500/20 rounded-lg">
                 <Gauge className="h-5 w-5 text-blue-400" />
               </div>
               <h3 className="text-xl font-bold tracking-tight text-white">Конфігурація стрінгів</h3>
             </div>
-            <p className="text-sm text-muted-foreground">Розрахунок для Чернігівської області ({FROST_TEMPERATURE}°C)</p>
+            
+            {/* Новий інтерактивний блок вибору температури */}
+            <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground bg-black/20 p-2 pl-3 rounded-xl border border-white/5 w-fit">
+              <span>Розрахунок для мінімальної температури:</span>
+              <div className="flex items-center gap-1 bg-white/5 rounded-lg p-1 border border-white/10">
+                <button 
+                  onClick={() => setFrostTemp(prev => prev - 1)} 
+                  className="p-1 hover:bg-white/10 rounded-md transition-colors text-white active:scale-90"
+                >
+                  <Minus className="h-3.5 w-3.5" />
+                </button>
+                <span className="font-mono font-bold text-blue-400 w-10 text-center text-base">
+                  {frostTemp}°C
+                </span>
+                <button 
+                  onClick={() => setFrostTemp(prev => prev + 1)} 
+                  className="p-1 hover:bg-white/10 rounded-md transition-colors text-white active:scale-90"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </div>
           </div>
 
-          <div className="flex items-center gap-4 p-3 bg-white/5 rounded-xl border border-white/5 backdrop-blur-md">
+          <div className="flex items-center gap-4 p-3 bg-white/5 rounded-xl border border-white/5 backdrop-blur-md h-fit">
             <div className="p-2 bg-orange-500/20 rounded-lg">
               <ThermometerSnowflake className="h-5 w-5 text-orange-400" />
             </div>
             <div>
-              <p className="text-[10px] uppercase font-bold text-muted-foreground leading-none mb-1">Voc при {FROST_TEMPERATURE}°C</p>
-              <p className="text-xl font-mono font-black text-orange-400 leading-none">
+              <p className="text-[10px] uppercase font-bold text-muted-foreground leading-none mb-1">Voc при {frostTemp}°C</p>
+              <p className="text-xl font-mono font-black text-orange-400 leading-none transition-all">
                 {vFrostSingle.toFixed(2)}<span className="text-sm ml-1">V</span>
               </p>
             </div>
