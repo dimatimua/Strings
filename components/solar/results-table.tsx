@@ -45,7 +45,8 @@ function SafetyMeter({ percentage }: { percentage: number }) {
 
 export function ResultsTable({ panel }: ResultsTableProps) {
   const [frostTemp, setFrostTemp] = useState(-28)
-  const [inverterLimit, setInverterLimit] = useState(100)
+  // Встановлено 800V за замовчуванням
+  const [inverterLimit, setInverterLimit] = useState(800)
   const [panelCount, setPanelCount] = useState(0)
 
   const voc = Number(panel.voc) || 0
@@ -67,7 +68,6 @@ export function ResultsTable({ panel }: ResultsTableProps) {
   return (
     <div className="glass rounded-2xl overflow-hidden border border-white/10 shadow-2xl bg-gradient-to-b from-white/5 to-transparent">
       
-      {/* ВЕРХНЯ ЧАСТИНА: Налаштування (Без змін) */}
       <div className="px-5 py-6 md:px-6 md:py-8 border-b border-white/10 bg-white/5">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
           <div className="space-y-6">
@@ -119,9 +119,7 @@ export function ResultsTable({ panel }: ResultsTableProps) {
         </div>
       </div>
 
-      {/* НИЖНЯ ЧАСТИНА: Результати (Повністю адаптивна CSS-сітка) */}
       <div className="w-full">
-        {/* Десктопний заголовок (Прихований на мобільних телефонах) */}
         <div className="hidden md:grid grid-cols-4 px-8 py-4 border-b border-white/5 bg-white/[0.02] text-[10px] font-black text-muted-foreground uppercase tracking-widest">
           <div>Конфігурація</div>
           <div className="text-center">Кількість панелей</div>
@@ -129,13 +127,9 @@ export function ResultsTable({ panel }: ResultsTableProps) {
           <div>Статус безпеки</div>
         </div>
 
-        {/* Рядок з даними */}
         <div className="p-6 md:p-8 hover:bg-white/[0.03] transition-all duration-300">
-          
-          {/* Grid: 2 колонки на телефоні, 4 на десктопі */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-y-8 gap-x-4 md:gap-x-8 items-center">
             
-            {/* Блок 1: DC Limit */}
             <div className="flex flex-col">
               <span className="md:hidden text-[10px] font-black text-muted-foreground uppercase tracking-widest mb-3">Конфігурація</span>
               <div className="flex items-center gap-3">
@@ -149,7 +143,6 @@ export function ResultsTable({ panel }: ResultsTableProps) {
               </div>
             </div>
 
-            {/* Блок 2: Панелі */}
             <div className="flex flex-col md:items-center">
               <span className="md:hidden text-[10px] font-black text-muted-foreground uppercase tracking-widest mb-3">Кількість панелей</span>
               <div className="flex items-center gap-2 md:gap-3">
@@ -161,10 +154,8 @@ export function ResultsTable({ panel }: ResultsTableProps) {
               </div>
             </div>
 
-            {/* РОЗДІЛЮВАЧ: Показується тільки на мобільних телефонах між 1-м і 2-м рядом */}
             <div className="col-span-2 h-px bg-white/5 md:hidden my-1"></div>
 
-            {/* Блок 3: Напруга Стрінга */}
             <div className="flex flex-col md:items-center">
               <span className="md:hidden text-[10px] font-black text-muted-foreground uppercase tracking-widest mb-3">Напруга стрінга</span>
               <div>
@@ -175,7 +166,6 @@ export function ResultsTable({ panel }: ResultsTableProps) {
               </div>
             </div>
 
-            {/* Блок 4: Статус безпеки */}
             <div className="flex flex-col w-full">
               <span className="md:hidden text-[10px] font-black text-muted-foreground uppercase tracking-widest mb-3">Статус безпеки</span>
               <SafetyMeter percentage={isNaN(safetyPercentage) ? 0 : safetyPercentage} />
