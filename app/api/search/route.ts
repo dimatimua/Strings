@@ -1,9 +1,5 @@
 import { NextResponse } from 'next/server'
 
-// МАГІЯ: Переводимо функцію на Edge Network. 
-// Вона запускається миттєво і не має цього жорсткого блокування в 15 секунд на очікування!
-export const runtime = 'edge';
-
 export async function POST(req: Request) {
   try {
     if (!process.env.OPENAI_API_KEY) {
@@ -46,14 +42,14 @@ export async function POST(req: Request) {
     const data = await res.json()
 
     if (!res.ok || data.error) {
-      return NextResponse.json({ error: `Відмова OpenAI: ${data.error?.message}` }, { status: res.status })
+      return NextResponse.json({ error: `Відмова ШІ: ${data.error?.message || 'Невідома помилка'}` }, { status: res.status })
     }
 
     const modelName = data.choices[0].message.content.trim()
     return NextResponse.json({ model: modelName })
     
   } catch (e: any) {
-    console.error("Помилка Edge:", e)
-    return NextResponse.json({ error: `Помилка сервера: ${e.message}` }, { status: 500 })
+    console.error("Помилка:", e)
+    return NextResponse.json({ error: 'Внутрішня помилка сервера' }, { status: 500 })
   }
 }

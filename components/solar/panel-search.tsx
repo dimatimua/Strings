@@ -21,7 +21,6 @@ export function PanelSearch({ onSelectPanel, selectedPanel, onSearchWeb, isLoadi
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [isAnalyzingImage, setIsAnalyzingImage] = useState(false)
 
-  // Пошук у базі
   useEffect(() => {
     const searchDb = async () => {
       if (query.length < 2) {
@@ -44,7 +43,6 @@ export function PanelSearch({ onSelectPanel, selectedPanel, onSearchWeb, isLoadi
     return () => clearTimeout(timer);
   }, [query]);
 
-  // Фільтрація
   const allFilteredPanels = useMemo(() => {
     if (!query) return [];
     const normalizeLocal = (str: string) => {
@@ -59,28 +57,19 @@ export function PanelSearch({ onSelectPanel, selectedPanel, onSearchWeb, isLoadi
     return Array.from(uniqueMap.values());
   }, [query, dbResults]);
 
-  // ДЕБАГ: Обробка та відправка зображення
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (!file) {
-      console.log("Відміна: Файл не обрано");
-      return;
-    }
+    if (!file) return;
 
-    console.log(`📸 КРОК 1: Файл вибрано (${file.name}, Розмір: ${(file.size / 1024 / 1024).toFixed(2)} MB)`);
     setIsAnalyzingImage(true);
     
     try {
       const reader = new FileReader();
       reader.onload = (event) => {
-        console.log("🔄 КРОК 2: Файл завантажено в пам'ять браузера");
         const img = new Image();
         img.onload = async () => {
-          console.log(`📏 КРОК 3: Оригінальні розміри: ${img.width}x${img.height}`);
-          
-          // Ще сильніше стиснення для гарантії проходження (макс 1000px, якість 60%)
           const canvas = document.createElement('canvas');
-          const MAX_WIDTH = 1000; 
+          const MAX_WIDTH = 800; // Оптимальний розмір для ШІ
           const scaleSize = MAX_WIDTH / img.width;
           
           canvas.width = scaleSize < 1 ? MAX_WIDTH : img.width;
@@ -89,31 +78,26 @@ export function PanelSearch({ onSelectPanel, selectedPanel, onSearchWeb, isLoadi
           const ctx = canvas.getContext('2d');
           ctx?.drawImage(img, 0, 0, canvas.width, canvas.height);
 
+          // Стискаємо до JPEG з якістю 60%
           const compressedBase64 = canvas.toDataURL('image/jpeg', 0.6);
-          console.log(`📦 КРОК 4: Фото стиснуто. Нові розміри: ${canvas.width}x${canvas.height}. Довжина коду: ${compressedBase64.length}`);
           
           try {
-            console.log("🚀 КРОК 5: Відправляємо на наш API (/api/vision)...");
             const res = await fetch('/api/vision', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ image: compressedBase64 })
             });
             
-            console.log(`📥 КРОК 6: Отримано відповідь. Статус код: ${res.status}`);
             const data = await res.json();
-            console.log("📄 КРОК 7: Вміст відповіді:", data);
             
             if (res.ok && data.model) {
               setQuery(data.model);
               setIsFocused(true);
-              // Успіх!
             } else {
-              alert(`❌ ПОМИЛКА: \n${data.error || 'Невідома помилка від сервера'}`);
+              alert(`Помилка: ${data.error || 'Не вдалося прочитати модель'}`);
             }
-          } catch (serverError: any) {
-            console.error("🔥 КРОК 6 (Помилка): Збій відправки запиту", serverError);
-            alert(`❌ ПОМИЛКА МЕРЕЖІ: \n${serverError.message}`);
+          } catch (serverError) {
+            alert("Помилка зв'язку з сервером. Спробуйте ще раз.");
           } finally {
             setIsAnalyzingImage(false);
           }
@@ -121,9 +105,8 @@ export function PanelSearch({ onSelectPanel, selectedPanel, onSearchWeb, isLoadi
         img.src = event.target?.result as string;
       };
       reader.readAsDataURL(file);
-    } catch (error: any) {
-      console.error("🔥 ПОМИЛКА ОБРОБКИ:", error);
-      alert(`❌ ПОМИЛКА СТИСНЕННЯ ФОТО: \n${error.message}`);
+    } catch (error) {
+      alert("Не вдалося обробити фотографію.");
       setIsAnalyzingImage(false);
     }
 
