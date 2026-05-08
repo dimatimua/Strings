@@ -18,11 +18,10 @@ export function PanelSearch({ onSelectPanel, selectedPanel, onSearchWeb, isLoadi
   const [dbResults, setDbResults] = useState<SolarPanel[]>([])
   const [isSearchingDb, setIsSearchingDb] = useState(false)
   
-  // Нові стани для камери
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [isAnalyzingImage, setIsAnalyzingImage] = useState(false)
 
-  // Пошук у базі даних (як і було)
+  // ПОКРАЩЕНО: Захист від падіння при пошуку
   useEffect(() => {
     const searchDb = async () => {
       if (query.length < 2) {
@@ -36,16 +35,25 @@ export function PanelSearch({ onSelectPanel, selectedPanel, onSearchWeb, isLoadi
           body: JSON.stringify({ query, action: 'suggest' }),
         });
         const data = await res.json();
-        setDbResults(data);
-      } catch (e) { console.error(e); }
-      finally { setIsSearchingDb(false); }
+        
+        // ВАЖЛИВО: Перевіряємо, чи повернувся саме масив, щоб уникнути падіння сторінки
+        if (Array.isArray(data)) {
+          setDbResults(data);
+        } else {
+          setDbResults([]);
+        }
+      } catch (e) { 
+        console.error("Помилка пошуку:", e);
+        setDbResults([]); // Якщо сталася помилка мережі, просто очищаємо результати
+      } finally { 
+        setIsSearchingDb(false); 
+      }
     };
 
     const timer = setTimeout(searchDb, 300);
     return () => clearTimeout(timer);
   }, [query]);
 
-  // Фільтрація результатів (як і було)
   const allFilteredPanels = useMemo(() => {
     if (!query) return [];
 
@@ -59,51 +67,72 @@ export function PanelSearch({ onSelectPanel, selectedPanel, onSearchWeb, isLoadi
     const local = staticPanels.filter(p => normalizeLocal(p.model).includes(cleanQuery) || normalizeLocal(p.manufacturer).includes(cleanQuery));
     
     const uniqueMap = new Map();
+    // Використовуємо dbResults (тепер він безпечний)
     [...local, ...dbResults].forEach(p => uniqueMap.set(p.model, p));
     
     return Array.from(uniqueMap.values());
   }, [query, dbResults]);
 
-  // Логіка завантаження та розпізнавання фото
+  // ПОКРАЩЕНО: Стиснення фото перед відправкою (щоб обійти ліміти Vercel)
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    if (!file) return
+    const file = e.target.files?.[0];
+    if (!file) return;
 
-    setIsAnalyzingImage(true)
+    setIsAnalyzingImage(true);
     
     try {
-      const reader = new FileReader()
-      reader.onloadend = async () => {
-        const base64Image = reader.result as string
-        
-        // Відправляємо фото на наш новий API
-        const res = await fetch('/api/vision', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ image: base64Image })
-        })
-        
-        const data = await res.json()
-        
-        if (data.model && !data.error) {
-          // ШІ успішно знайшов модель, вставляємо її в рядок пошуку!
-          setQuery(data.model)
-          setIsFocused(true) // Відкриваємо випадаючий список
-        } else {
-          alert("На жаль, не вдалося прочитати модель з фото. Спробуйте інший ракурс.")
-        }
-        setIsAnalyzingImage(false)
-      }
-      reader.readAsDataURL(file) // Конвертуємо фото
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        const img = new Image();
+        img.onload = async () => {
+          // Створюємо віртуальне полотно для стиснення
+          const canvas = document.createElement('canvas');
+          const MAX_WIDTH = 1200; // Зменшуємо ширину для економії місця
+          const scaleSize = MAX_WIDTH / img.width;
+          
+          // Якщо фото менше 1200px, залишаємо як є, якщо більше - стискаємо
+          canvas.width = scaleSize < 1 ? MAX_WIDTH : img.width;
+          canvas.height = scaleSize < 1 ? img.height * scaleSize : img.height;
+
+          const ctx = canvas.getContext('2d');
+          ctx?.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+          // Конвертуємо назад у формат JPEG із якістю 70%
+          const compressedBase64 = canvas.toDataURL('image/jpeg', 0.7);
+          
+          try {
+            const res = await fetch('/api/vision', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ image: compressedBase64 })
+            });
+            
+            const data = await res.json();
+            
+            if (data.model && !data.error) {
+              setQuery(data.model);
+              setIsFocused(true);
+            } else {
+              alert("На жаль, не вдалося прочитати модель з фото. Можливо, текст нечіткий.");
+            }
+          } catch (serverError) {
+            console.error("Помилка сервера:", serverError);
+            alert("Помилка зв'язку з сервером.");
+          } finally {
+            setIsAnalyzingImage(false);
+          }
+        };
+        img.src = event.target?.result as string;
+      };
+      reader.readAsDataURL(file);
     } catch (error) {
-      console.error(error)
-      alert("Помилка при обробці зображення.")
-      setIsAnalyzingImage(false)
+      console.error("Помилка обробки файлу:", error);
+      alert("Не вдалося обробити фотографію.");
+      setIsAnalyzingImage(false);
     }
 
-    // Скидаємо input, щоб можна було завантажити те саме фото ще раз
-    if (fileInputRef.current) fileInputRef.current.value = ''
-  }
+    if (fileInputRef.current) fileInputRef.current.value = '';
+  };
 
   const showDropdown = isFocused && query.length > 0;
 
@@ -125,7 +154,6 @@ export function PanelSearch({ onSelectPanel, selectedPanel, onSearchWeb, isLoadi
           className="h-16 pl-16 pr-24 text-lg bg-white/5 border-white/10 rounded-2xl shadow-inner text-white focus:border-orange-500/50 transition-all"
         />
 
-        {/* Блок з кнопками: Очистити текст + Камера */}
         <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1">
           {query && (
             <button onClick={() => setQuery('')} className="p-2 hover:bg-white/10 rounded-full transition-colors">
@@ -133,7 +161,6 @@ export function PanelSearch({ onSelectPanel, selectedPanel, onSearchWeb, isLoadi
             </button>
           )}
           
-          {/* Схований інпут для файлу */}
           <input
             type="file"
             accept="image/*"
@@ -142,7 +169,6 @@ export function PanelSearch({ onSelectPanel, selectedPanel, onSearchWeb, isLoadi
             onChange={handleImageUpload}
           />
           
-          {/* Кнопка Камери */}
           <button 
             onClick={() => fileInputRef.current?.click()}
             disabled={isAnalyzingImage}
