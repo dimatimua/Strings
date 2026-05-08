@@ -1,25 +1,21 @@
 import { NextResponse } from 'next/server'
 
+// МАГІЯ: Переводимо функцію на Edge Network. 
+// Вона запускається миттєво і не має цього жорсткого блокування в 15 секунд на очікування!
+export const runtime = 'edge';
+
 export async function POST(req: Request) {
-  console.log("=== VISION API ПОЧАВ РОБОТУ ===")
   try {
-    // 1. Перевірка ключа
     if (!process.env.OPENAI_API_KEY) {
-      console.error("❌ ПОМИЛКА: Ключ OPENAI_API_KEY не знайдено на сервері!")
-      return NextResponse.json({ error: 'Відсутній API ключ OpenAI на сервері Vercel' }, { status: 500 })
+      return NextResponse.json({ error: 'Відсутній API ключ OpenAI' }, { status: 500 })
     }
 
-    // 2. Отримання зображення
-    const { image } = await req.json()
+    const { image } = await req.json();
+    
     if (!image) {
-      console.error("❌ ПОМИЛКА: Сервер не отримав зображення")
-      return NextResponse.json({ error: 'Сервер отримав порожній запит' }, { status: 400 })
+      return NextResponse.json({ error: 'Немає зображення в запиті' }, { status: 400 })
     }
 
-    console.log(`✅ Зображення отримано успішно. Довжина коду: ${image.length} символів`)
-    console.log("⏳ Відправляємо запит до OpenAI...")
-
-    // 3. Запит до ШІ
     const res = await fetch('https://api.openai.com/v1/chat/completions', {
       method: 'POST',
       headers: {
@@ -49,19 +45,15 @@ export async function POST(req: Request) {
 
     const data = await res.json()
 
-    // 4. Перевірка відповіді від OpenAI
     if (!res.ok || data.error) {
-      console.error('❌ ПОМИЛКА OpenAI:', data.error)
-      return NextResponse.json({ error: `Відмова OpenAI: ${data.error?.message || 'Невідома помилка'}` }, { status: res.status })
+      return NextResponse.json({ error: `Відмова OpenAI: ${data.error?.message}` }, { status: res.status })
     }
 
     const modelName = data.choices[0].message.content.trim()
-    console.log("✅ УСПІХ! Знайдено модель:", modelName)
-
     return NextResponse.json({ model: modelName })
     
   } catch (e: any) {
-    console.error("❌ КРИТИЧНА ПОМИЛКА СЕРВЕРА:", e)
-    return NextResponse.json({ error: `Внутрішня помилка сервера: ${e.message}` }, { status: 500 })
+    console.error("Помилка Edge:", e)
+    return NextResponse.json({ error: `Помилка сервера: ${e.message}` }, { status: 500 })
   }
 }
