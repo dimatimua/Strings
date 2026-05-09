@@ -1,72 +1,48 @@
-import { createClient } from '@supabase/supabase-js'
 import { NextResponse } from 'next/server'
 
-const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!)
-
-// Розумна транслітерація та ігнорування пробілів
-const smartQueryFormat = (text: string) => {
-  const map: Record<string, string> = { 
-    'М': 'M', 'м': 'm', 'А': 'A', 'а': 'a', 'В': 'B', 'в': 'b', 
-    'С': 'C', 'с': 'c', 'Е': 'E', 'е': 'e', 'О': 'O', 'о': 'o', 
-    'Р': 'P', 'р': 'p', 'Х': 'X', 'х': 'x', 'І': 'I', 'і': 'i', 'Т': 'T', 'т': 't'
-  };
-  let normalized = text.split('').map(c => map[c] || c).join('');
-  normalized = normalized.replace(/([0-9])([a-zA-Z])/g, '$1%$2').replace(/([a-zA-Z])([0-9])/g, '$1%$2');
-  normalized = normalized.replace(/[- ]/g, '%');
-  return normalized;
-}
-
 export async function POST(req: Request) {
+  const startTime = Date.now();
   try {
-    const { query, action } = await req.json()
-
-    if (action === 'suggest') {
-      const formattedQuery = smartQueryFormat(query)
-      const { data, error } = await supabase
-        .from('solar_panels')
-        .select('*')
-        // ШУКАЄМО І В МОДЕЛІ, І В БРЕНДІ
-        .or(`model.ilike.%${formattedQuery}%,manufacturer.ilike.%${formattedQuery}%`)
-        .limit(15)
-      
-      if (error) return NextResponse.json([])
-      return NextResponse.json(data || [])
+    if (!process.env.OPENAI_API_KEY) {
+      return NextResponse.json({ error: 'Відсутній ключ OpenAI' }, { status: 500 })
     }
 
-    if (action === 'web') {
-      const res = await fetch('https://api.perplexity.ai/chat/completions', {
-        method: 'POST',
-        headers: { 'Authorization': `Bearer ${process.env.PERPLEXITY_API_KEY}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          model: "sonar",
-          messages: [
-            { role: "system", content: "Return ONLY JSON: {\"pdf_url\": \"...\", \"models\": [{\"model\": \"...\", \"manufacturer\": \"...\", \"power\": 580, \"voc\": 51.1, \"temp_coeff\": -0.28}]}" },
-            { role: "user", content: `Specs for solar panel: ${query}` }
-          ]
-        })
-      })
+    const { image } = await req.json();
+    if (!image) return NextResponse.json({ error: 'Немає зображення' }, { status: 400 })
 
-      const aiData = await res.json()
-      let content = aiData.choices[0].message.content.trim()
-      content = content.replace(/```json/g, "").replace(/```/g, "").trim()
-      const parsed = JSON.parse(content)
-      
-      const panelsToSave = parsed.models.map((p: any) => ({
-        model: String(p.model),
-        manufacturer: String(p.manufacturer || "Unknown"),
-        power: Number(p.power) || 0,
-        voc: Number(p.voc) || 0,
-        temp_coeff: Number(p.temp_coeff || p.tempCoeff || 0),
-        pdf_url: parsed.pdf_url || ""
-      }))
+    const res = await fetch('https://api.openai.com/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${process.env.OPENAI_API_KEY}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        model: 'gpt-4o-mini',
+        messages: [
+          {
+            role: 'user',
+            content: [
+              { type: 'text', text: 'Ти експерт з сонячної енергетики. Уважно подивись на це фото наліпки сонячної панелі. Знайди і виведи ТІЛЬКИ точну назву моделі. Не пиши жодних інших слів, тільки саму модель (наприклад: JAM72D30-540/MB).' },
+              { type: 'image_url', image_url: { url: image } }
+            ]
+          }
+        ],
+        max_tokens: 50,
+      }),
+    })
 
-      await supabase.from('solar_panels').upsert(panelsToSave, { onConflict: 'model' })
-      return NextResponse.json(panelsToSave[0])
+    const data = await res.json()
+    const duration = ((Date.now() - startTime) / 1000).toFixed(2);
+
+    if (!res.ok || data.error) {
+      return NextResponse.json({ error: data.error, duration }, { status: res.status })
     }
 
-    return NextResponse.json({ error: 'Unknown action' }, { status: 400 })
-  } catch (e) { 
-    // Захист від падіння сервера
-    return NextResponse.json([], { status: 200 }) 
+    const modelName = data.choices[0].message.content.trim()
+    return NextResponse.json({ model: modelName, duration, raw: data })
+
+  } catch (e: any) {
+    const duration = ((Date.now() - startTime) / 1000).toFixed(2);
+    return NextResponse.json({ error: e.message, duration }, { status: 500 })
   }
 }
