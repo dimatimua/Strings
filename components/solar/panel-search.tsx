@@ -32,13 +32,13 @@ export function PanelSearch({ onSelectPanel, selectedPanel, onSearchWeb, isLoadi
         });
         const data = await res.json();
         
+        // Захист від падіння інтерфейсу
         if (Array.isArray(data)) {
           setDbResults(data);
         } else {
           setDbResults([]);
         }
       } catch (e) { 
-        console.error("Помилка:", e); 
         setDbResults([]);
       } finally { 
         setIsSearchingDb(false); 
@@ -64,6 +64,7 @@ export function PanelSearch({ onSelectPanel, selectedPanel, onSearchWeb, isLoadi
 
     const cleanQuery = normalizeLocal(query);
     
+    // ФІЛЬТРУЄМО ТАКОЖ ПО БРЕНДУ ЛОКАЛЬНО
     const local = staticPanels.filter(p => 
       normalizeLocal(p.model).includes(cleanQuery) || 
       normalizeLocal(p.manufacturer).includes(cleanQuery)
