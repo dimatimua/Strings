@@ -1,7 +1,7 @@
 'use client'
 
-import { useState, useMemo, useEffect, useRef } from 'react'
-import { Search, X, Zap, Sun, Globe, Loader2, Database, Camera } from 'lucide-react'
+import { useState, useMemo, useEffect } from 'react'
+import { Search, X, Sun, Globe, Loader2, Database } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { solarPanels as staticPanels, type SolarPanel } from '@/lib/solar-panels'
 
@@ -17,14 +17,12 @@ export function PanelSearch({ onSelectPanel, selectedPanel, onSearchWeb, isLoadi
   const [isFocused, setIsFocused] = useState(false)
   const [dbResults, setDbResults] = useState<SolarPanel[]>([])
   const [isSearchingDb, setIsSearchingDb] = useState(false)
-  
-  const fileInputRef = useRef<HTMLInputElement>(null)
-  const [isAnalyzingImage, setIsAnalyzingImage] = useState(false)
 
   useEffect(() => {
     const searchDb = async () => {
       if (query.length < 2) {
-        setDbResults([]); return;
+        setDbResults([]);
+        return;
       }
       setIsSearchingDb(true);
       try {
@@ -33,85 +31,49 @@ export function PanelSearch({ onSelectPanel, selectedPanel, onSearchWeb, isLoadi
           body: JSON.stringify({ query, action: 'suggest' }),
         });
         const data = await res.json();
-        if (Array.isArray(data)) setDbResults(data);
-        else setDbResults([]);
+        
+        if (Array.isArray(data)) {
+          setDbResults(data);
+        } else {
+          setDbResults([]);
+        }
       } catch (e) { 
+        console.error("Помилка:", e); 
         setDbResults([]);
-      } finally { setIsSearchingDb(false); }
+      } finally { 
+        setIsSearchingDb(false); 
+      }
     };
+
     const timer = setTimeout(searchDb, 300);
     return () => clearTimeout(timer);
   }, [query]);
 
   const allFilteredPanels = useMemo(() => {
     if (!query) return [];
+
     const normalizeLocal = (str: string) => {
       if (!str) return "";
       const map: Record<string, string> = { 'м': 'm', 'а': 'a', 'в': 'b', 'с': 'c', 'е': 'e', 'о': 'o', 'р': 'p', 'х': 'x', 'і': 'i', 'т': 't' };
-      return str.toLowerCase().split('').map(c => map[c] || c).join('').replace(/[- ]/g, '');
+      return str.toLowerCase()
+                .split('')
+                .map(c => map[c] || c)
+                .join('')
+                .replace(/[- ]/g, '');
     };
+
     const cleanQuery = normalizeLocal(query);
-    const local = staticPanels.filter(p => normalizeLocal(p.model).includes(cleanQuery) || normalizeLocal(p.manufacturer).includes(cleanQuery));
+    
+    const local = staticPanels.filter(p => 
+      normalizeLocal(p.model).includes(cleanQuery) || 
+      normalizeLocal(p.manufacturer).includes(cleanQuery)
+    );
+    
     const uniqueMap = new Map();
     [...local, ...dbResults].forEach(p => uniqueMap.set(p.model, p));
+    
     return Array.from(uniqueMap.values());
   }, [query, dbResults]);
-
-  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    setIsAnalyzingImage(true);
-    
-    try {
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        const img = new Image();
-        img.onload = async () => {
-          const canvas = document.createElement('canvas');
-          const MAX_WIDTH = 800; // Оптимальний розмір для ШІ
-          const scaleSize = MAX_WIDTH / img.width;
-          
-          canvas.width = scaleSize < 1 ? MAX_WIDTH : img.width;
-          canvas.height = scaleSize < 1 ? img.height * scaleSize : img.height;
-
-          const ctx = canvas.getContext('2d');
-          ctx?.drawImage(img, 0, 0, canvas.width, canvas.height);
-
-          // Стискаємо до JPEG з якістю 60%
-          const compressedBase64 = canvas.toDataURL('image/jpeg', 0.6);
-          
-          try {
-            const res = await fetch('/api/vision', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ image: compressedBase64 })
-            });
-            
-            const data = await res.json();
-            
-            if (res.ok && data.model) {
-              setQuery(data.model);
-              setIsFocused(true);
-            } else {
-              alert(`Помилка: ${data.error || 'Не вдалося прочитати модель'}`);
-            }
-          } catch (serverError) {
-            alert("Помилка зв'язку з сервером. Спробуйте ще раз.");
-          } finally {
-            setIsAnalyzingImage(false);
-          }
-        };
-        img.src = event.target?.result as string;
-      };
-      reader.readAsDataURL(file);
-    } catch (error) {
-      alert("Не вдалося обробити фотографію.");
-      setIsAnalyzingImage(false);
-    }
-
-    if (fileInputRef.current) fileInputRef.current.value = '';
-  };
 
   const showDropdown = isFocused && query.length > 0;
 
@@ -122,45 +84,16 @@ export function PanelSearch({ onSelectPanel, selectedPanel, onSearchWeb, isLoadi
           <Sun className="h-5 w-5 text-orange-500" />
           <Search className={`h-5 w-5 ${isSearchingDb ? 'animate-pulse text-orange-400' : 'text-muted-foreground'}`} />
         </div>
-        
         <Input
           type="text"
-          placeholder="Модель, виробник або фото..."
+          placeholder="Введіть модель або виробника (наприклад: Longi)..."
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onFocus={() => setIsFocused(true)}
           onBlur={() => setTimeout(() => setIsFocused(false), 200)}
-          className="h-16 pl-16 pr-24 text-lg bg-white/5 border-white/10 rounded-2xl shadow-inner text-white focus:border-orange-500/50 transition-all"
+          className="h-16 pl-16 pr-12 text-lg bg-white/5 border-white/10 rounded-2xl shadow-inner text-white focus:border-orange-500/50 transition-all"
         />
-
-        <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1">
-          {query && (
-            <button onClick={() => setQuery('')} className="p-2 hover:bg-white/10 rounded-full transition-colors">
-              <X className="h-5 w-5 text-muted-foreground" />
-            </button>
-          )}
-          
-          <input
-            type="file"
-            accept="image/*"
-            className="hidden"
-            ref={fileInputRef}
-            onChange={handleImageUpload}
-          />
-          
-          <button 
-            onClick={() => fileInputRef.current?.click()}
-            disabled={isAnalyzingImage}
-            className="p-2 bg-orange-500/10 hover:bg-orange-500/20 border border-orange-500/20 rounded-xl transition-colors disabled:opacity-50"
-            title="Сканувати шильдик з фото"
-          >
-            {isAnalyzingImage ? (
-              <Loader2 className="h-5 w-5 text-orange-400 animate-spin" />
-            ) : (
-              <Camera className="h-5 w-5 text-orange-400" />
-            )}
-          </button>
-        </div>
+        {query && <button onClick={() => setQuery('')} className="absolute right-4 top-1/2 -translate-y-1/2 p-2 hover:bg-white/10 rounded-full"><X className="h-5 w-5 text-muted-foreground" /></button>}
       </div>
 
       {showDropdown && (
