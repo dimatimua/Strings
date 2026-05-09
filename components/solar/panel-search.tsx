@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useMemo, useEffect, useRef } from 'react'
-import { Search, X, Sun, Globe, Loader2, Database, Camera } from 'lucide-react'
+import { Search, X, Sun, Globe, Loader2, Database, Camera, CheckCircle } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { solarPanels as staticPanels, type SolarPanel } from '@/lib/solar-panels'
 
@@ -20,6 +20,14 @@ export function PanelSearch({ onSelectPanel, selectedPanel, onSearchWeb, isLoadi
   
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [isAnalyzingImage, setIsAnalyzingImage] = useState(false)
+
+  // НОВЕ: Автоматичне закриття плашки після успішного пошуку ШІ
+  useEffect(() => {
+    if (selectedPanel) {
+      setQuery(selectedPanel.model);
+      setIsFocused(false); // Примусово ховаємо випадаючий список
+    }
+  }, [selectedPanel]);
 
   // Пошук у базі даних (модель + виробник)
   useEffect(() => {
@@ -75,7 +83,7 @@ export function PanelSearch({ onSelectPanel, selectedPanel, onSearchWeb, isLoadi
     return Array.from(uniqueMap.values());
   }, [query, dbResults]);
 
-  // Логіка розпізнавання фото з нашої "лабораторії"
+  // Логіка розпізнавання фото
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -88,7 +96,7 @@ export function PanelSearch({ onSelectPanel, selectedPanel, onSearchWeb, isLoadi
         const img = new Image();
         img.onload = async () => {
           const canvas = document.createElement('canvas');
-          const MAX_WIDTH = 800; // Стиснення, перевірене в лабораторії
+          const MAX_WIDTH = 800;
           const scaleSize = MAX_WIDTH / img.width;
           
           canvas.width = scaleSize < 1 ? MAX_WIDTH : img.width;
@@ -138,7 +146,13 @@ export function PanelSearch({ onSelectPanel, selectedPanel, onSearchWeb, isLoadi
       <div className="relative group">
         <div className="absolute left-4 top-1/2 -translate-y-1/2 flex items-center gap-2">
           <Sun className="h-5 w-5 text-orange-500" />
-          <Search className={`h-5 w-5 ${isSearchingDb ? 'animate-pulse text-orange-400' : 'text-muted-foreground'}`} />
+          
+          {/* НОВЕ: Зелена галочка, якщо панель вибрано, або лупа під час пошуку */}
+          {selectedPanel && query === selectedPanel.model ? (
+            <CheckCircle className="h-5 w-5 text-green-500 animate-in zoom-in duration-300" />
+          ) : (
+            <Search className={`h-5 w-5 ${isSearchingDb ? 'animate-pulse text-orange-400' : 'text-muted-foreground'}`} />
+          )}
         </div>
         
         <Input
@@ -147,13 +161,18 @@ export function PanelSearch({ onSelectPanel, selectedPanel, onSearchWeb, isLoadi
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onFocus={() => setIsFocused(true)}
+          // Невеличка затримка при втраті фокусу, щоб встигнути натиснути кнопку ШІ
           onBlur={() => setTimeout(() => setIsFocused(false), 200)}
-          className="h-16 pl-16 pr-24 text-lg bg-white/5 border-white/10 rounded-2xl shadow-inner text-white focus:border-orange-500/50 transition-all"
+          className={`h-16 pl-16 pr-24 text-lg bg-white/5 border-white/10 rounded-2xl shadow-inner text-white transition-all ${
+            selectedPanel && query === selectedPanel.model 
+              ? 'border-green-500/30 focus:border-green-500/50' 
+              : 'focus:border-orange-500/50'
+          }`}
         />
 
         <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1">
           {query && (
-            <button onClick={() => setQuery('')} className="p-2 hover:bg-white/10 rounded-full transition-colors">
+            <button onClick={() => { setQuery(''); onSelectPanel(null as any); }} className="p-2 hover:bg-white/10 rounded-full transition-colors">
               <X className="h-5 w-5 text-muted-foreground" />
             </button>
           )}
