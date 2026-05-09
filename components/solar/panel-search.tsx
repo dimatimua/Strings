@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useMemo, useEffect, useRef } from 'react'
-import { Search, X, Sun, Globe, Loader2, Database, Camera, CheckCircle } from 'lucide-react'
+import { Search, X, Sun, Globe, Loader2, Database, Camera, CheckCircle, Info } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { solarPanels as staticPanels, type SolarPanel } from '@/lib/solar-panels'
 
@@ -21,15 +21,13 @@ export function PanelSearch({ onSelectPanel, selectedPanel, onSearchWeb, isLoadi
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [isAnalyzingImage, setIsAnalyzingImage] = useState(false)
 
-  // НОВЕ: Автоматичне закриття плашки після успішного пошуку ШІ
   useEffect(() => {
     if (selectedPanel) {
       setQuery(selectedPanel.model);
-      setIsFocused(false); // Примусово ховаємо випадаючий список
+      setIsFocused(false);
     }
   }, [selectedPanel]);
 
-  // Пошук у базі даних (модель + виробник)
   useEffect(() => {
     const searchDb = async () => {
       if (query.length < 2) {
@@ -59,37 +57,27 @@ export function PanelSearch({ onSelectPanel, selectedPanel, onSearchWeb, isLoadi
     return () => clearTimeout(timer);
   }, [query]);
 
-  // Об'єднана фільтрація (локальна + база)
   const allFilteredPanels = useMemo(() => {
     if (!query) return [];
-
     const normalizeLocal = (str: string) => {
       if (!str) return "";
       const map: Record<string, string> = { 'м': 'm', 'а': 'a', 'в': 'b', 'с': 'c', 'е': 'e', 'о': 'o', 'р': 'p', 'х': 'x', 'і': 'i', 'т': 't' };
       return str.toLowerCase().split('').map(c => map[c] || c).join('').replace(/[- ]/g, '');
     };
-
     const cleanQuery = normalizeLocal(query);
-    
-    // Локальний пошук по бренду та моделі
     const local = staticPanels.filter(p => 
       normalizeLocal(p.model).includes(cleanQuery) || 
       normalizeLocal(p.manufacturer).includes(cleanQuery)
     );
-    
     const uniqueMap = new Map();
     [...local, ...dbResults].forEach(p => uniqueMap.set(p.model, p));
-    
     return Array.from(uniqueMap.values());
   }, [query, dbResults]);
 
-  // Логіка розпізнавання фото
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-
     setIsAnalyzingImage(true);
-    
     try {
       const reader = new FileReader();
       reader.onload = (event) => {
@@ -98,24 +86,18 @@ export function PanelSearch({ onSelectPanel, selectedPanel, onSearchWeb, isLoadi
           const canvas = document.createElement('canvas');
           const MAX_WIDTH = 800;
           const scaleSize = MAX_WIDTH / img.width;
-          
           canvas.width = scaleSize < 1 ? MAX_WIDTH : img.width;
           canvas.height = scaleSize < 1 ? img.height * scaleSize : img.height;
-
           const ctx = canvas.getContext('2d');
           ctx?.drawImage(img, 0, 0, canvas.width, canvas.height);
-
           const compressedBase64 = canvas.toDataURL('image/jpeg', 0.6);
-          
           try {
             const res = await fetch('/api/vision', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ image: compressedBase64 })
             });
-            
             const data = await res.json();
-            
             if (res.ok && data.model) {
               setQuery(data.model);
               setIsFocused(true);
@@ -135,19 +117,16 @@ export function PanelSearch({ onSelectPanel, selectedPanel, onSearchWeb, isLoadi
       alert("Не вдалося завантажити фотографію.");
       setIsAnalyzingImage(false);
     }
-
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
   const showDropdown = isFocused && query.length > 0;
 
   return (
-    <div className="relative w-full">
+    <div className="relative w-full space-y-4">
       <div className="relative group">
         <div className="absolute left-4 top-1/2 -translate-y-1/2 flex items-center gap-2">
           <Sun className="h-5 w-5 text-orange-500" />
-          
-          {/* НОВЕ: Зелена галочка, якщо панель вибрано, або лупа під час пошуку */}
           {selectedPanel && query === selectedPanel.model ? (
             <CheckCircle className="h-5 w-5 text-green-500 animate-in zoom-in duration-300" />
           ) : (
@@ -161,11 +140,10 @@ export function PanelSearch({ onSelectPanel, selectedPanel, onSearchWeb, isLoadi
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onFocus={() => setIsFocused(true)}
-          // Невеличка затримка при втраті фокусу, щоб встигнути натиснути кнопку ШІ
           onBlur={() => setTimeout(() => setIsFocused(false), 200)}
           className={`h-16 pl-16 pr-24 text-lg bg-white/5 border-white/10 rounded-2xl shadow-inner text-white transition-all ${
             selectedPanel && query === selectedPanel.model 
-              ? 'border-green-500/30 focus:border-green-500/50' 
+              ? 'border-green-500/30' 
               : 'focus:border-orange-500/50'
           }`}
         />
@@ -176,29 +154,34 @@ export function PanelSearch({ onSelectPanel, selectedPanel, onSearchWeb, isLoadi
               <X className="h-5 w-5 text-muted-foreground" />
             </button>
           )}
-          
-          <input
-            type="file"
-            accept="image/*"
-            className="hidden"
-            ref={fileInputRef}
-            onChange={handleImageUpload}
-          />
-          
+          <input type="file" accept="image/*" className="hidden" ref={fileInputRef} onChange={handleImageUpload} />
           <button 
             onClick={() => fileInputRef.current?.click()}
             disabled={isAnalyzingImage}
             className="p-2 bg-orange-500/10 hover:bg-orange-500/20 border border-orange-500/20 rounded-xl transition-colors disabled:opacity-50"
-            title="Сканувати шильдик з фото"
           >
-            {isAnalyzingImage ? (
-              <Loader2 className="h-5 w-5 text-orange-400 animate-spin" />
-            ) : (
-              <Camera className="h-5 w-5 text-orange-400" />
-            )}
+            {isAnalyzingImage ? <Loader2 className="h-5 w-5 text-orange-400 animate-spin" /> : <Camera className="h-5 w-5 text-orange-400" />}
           </button>
         </div>
       </div>
+
+      {/* МІНІ-ІНСТРУКЦІЯ (показується тільки коли поле порожнє) */}
+      {!query && (
+        <div className="px-2 space-y-2 animate-in fade-in slide-in-from-top-1 duration-500">
+          <div className="flex items-start gap-3 text-sm text-muted-foreground">
+            <Database className="h-4 w-4 mt-0.5 text-blue-400/70" />
+            <p><span className="text-white/70 font-medium">Пошук бренду:</span> введіть назву (напр. <span className="italic">Longi</span>), щоб побачити моделі в базі.</p>
+          </div>
+          <div className="flex items-start gap-3 text-sm text-muted-foreground">
+            <Globe className="h-4 w-4 mt-0.5 text-orange-400/70" />
+            <p><span className="text-white/70 font-medium">Пошук через ШІ:</span> введіть повну назву моделі, якщо її немає в базі.</p>
+          </div>
+          <div className="flex items-start gap-3 text-sm text-muted-foreground">
+            <Camera className="h-4 w-4 mt-0.5 text-purple-400/70" />
+            <p><span className="text-white/70 font-medium">Фото шильда:</span> натисніть 📷, щоб система сама розпізнала модель із фото.</p>
+          </div>
+        </div>
+      )}
 
       {showDropdown && (
         <div className="absolute z-50 w-full mt-2 glass rounded-2xl overflow-hidden shadow-2xl max-h-96 overflow-y-auto border border-white/10">
@@ -213,11 +196,7 @@ export function PanelSearch({ onSelectPanel, selectedPanel, onSearchWeb, isLoadi
                     <div>
                       <div className="flex items-center gap-2">
                         <p className="font-bold text-white group-hover:text-orange-400">{panel.model}</p>
-                        {!staticPanels.find(p => p.model === panel.model) && (
-                          <span title="З бази даних" className="flex items-center">
-                            <Database className="h-3 w-3 text-blue-400 opacity-60" />
-                          </span>
-                        )}
+                        {!staticPanels.find(p => p.model === panel.model) && <Database className="h-3 w-3 text-blue-400 opacity-60" />}
                       </div>
                       <p className="text-xs text-muted-foreground">{panel.manufacturer} • {panel.power}W</p>
                     </div>
