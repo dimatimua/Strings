@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server'
 
+// Ми прибрали maxDuration, щоб Vercel більше не сварився і пропустив наш код!
+
 export async function POST(req: Request) {
   try {
     if (!process.env.OPENAI_API_KEY) {
@@ -50,6 +52,6 @@ export async function POST(req: Request) {
     
   } catch (e: any) {
     console.error("Помилка:", e)
-    return NextResponse.json({ error: 'Внутрішня помилка сервера' }, { status: 500 })
+    return NextResponse.json({ error: `Внутрішня помилка: ${e.message}` }, { status: 500 })
   }
 }
