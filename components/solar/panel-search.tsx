@@ -1,9 +1,11 @@
 'use client'
 
 import { useState, useMemo, useEffect, useRef } from 'react'
-import { Search, X, Sun, Globe, Loader2, Database, Camera, CheckCircle, Info } from 'lucide-react'
+import { Search, X, Sun, Globe, Loader2, Database, Camera, CheckCircle } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { solarPanels as staticPanels, type SolarPanel } from '@/lib/solar-panels'
+// НОВЕ: Імпорт мови
+import { useLanguage } from '@/components/language-provider'
 
 interface PanelSearchProps {
   onSelectPanel: (panel: SolarPanel) => void
@@ -13,6 +15,8 @@ interface PanelSearchProps {
 }
 
 export function PanelSearch({ onSelectPanel, selectedPanel, onSearchWeb, isLoading }: PanelSearchProps) {
+  const { t } = useLanguage(); // Підключаємо переклад
+  
   const [query, setQuery] = useState('')
   const [isFocused, setIsFocused] = useState(false)
   const [dbResults, setDbResults] = useState<SolarPanel[]>([])
@@ -102,10 +106,10 @@ export function PanelSearch({ onSelectPanel, selectedPanel, onSearchWeb, isLoadi
               setQuery(data.model);
               setIsFocused(true);
             } else {
-              alert(`ШІ не зміг розпізнати модель. Спробуйте інше фото або введіть назву вручну.`);
+              alert(t('aiError')); // Використовуємо переклад
             }
           } catch (serverError) {
-            alert("Помилка зв'язку з сервером при обробці фото.");
+            alert(t('serverError')); // Використовуємо переклад
           } finally {
             setIsAnalyzingImage(false);
           }
@@ -114,7 +118,7 @@ export function PanelSearch({ onSelectPanel, selectedPanel, onSearchWeb, isLoadi
       };
       reader.readAsDataURL(file);
     } catch (error) {
-      alert("Не вдалося завантажити фотографію.");
+      alert(t('uploadError')); // Використовуємо переклад
       setIsAnalyzingImage(false);
     }
     if (fileInputRef.current) fileInputRef.current.value = '';
@@ -136,7 +140,7 @@ export function PanelSearch({ onSelectPanel, selectedPanel, onSearchWeb, isLoadi
         
         <Input
           type="text"
-          placeholder="Модель, виробник або фото..."
+          placeholder={t('placeholder')} // Використовуємо переклад
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onFocus={() => setIsFocused(true)}
@@ -165,20 +169,19 @@ export function PanelSearch({ onSelectPanel, selectedPanel, onSearchWeb, isLoadi
         </div>
       </div>
 
-      {/* МІНІ-ІНСТРУКЦІЯ (показується тільки коли поле порожнє) */}
       {!query && (
         <div className="px-2 space-y-2 animate-in fade-in slide-in-from-top-1 duration-500">
           <div className="flex items-start gap-3 text-sm text-muted-foreground">
             <Database className="h-4 w-4 mt-0.5 text-blue-400/70" />
-            <p><span className="text-white/70 font-medium">Пошук бренду:</span> введіть назву (напр. <span className="italic">Longi</span>), щоб побачити моделі в базі.</p>
+            <p><span className="text-white/70 font-medium">{t('brandSearchTitle')}</span> {t('brandSearchDesc')}</p>
           </div>
           <div className="flex items-start gap-3 text-sm text-muted-foreground">
             <Globe className="h-4 w-4 mt-0.5 text-orange-400/70" />
-            <p><span className="text-white/70 font-medium">Пошук через ШІ:</span> введіть повну назву моделі, якщо її немає в базі.</p>
+            <p><span className="text-white/70 font-medium">{t('aiSearchTitle')}</span> {t('aiSearchDesc')}</p>
           </div>
           <div className="flex items-start gap-3 text-sm text-muted-foreground">
             <Camera className="h-4 w-4 mt-0.5 text-purple-400/70" />
-            <p><span className="text-white/70 font-medium">Фото шильда:</span> натисніть 📷, щоб система сама розпізнала модель із фото.</p>
+            <p><span className="text-white/70 font-medium">{t('photoSearchTitle')}</span> {t('photoSearchDesc')}</p>
           </div>
         </div>
       )}
@@ -196,7 +199,11 @@ export function PanelSearch({ onSelectPanel, selectedPanel, onSearchWeb, isLoadi
                     <div>
                       <div className="flex items-center gap-2">
                         <p className="font-bold text-white group-hover:text-orange-400">{panel.model}</p>
-                        {!staticPanels.find(p => p.model === panel.model) && <Database className="h-3 w-3 text-blue-400 opacity-60" />}
+                        {!staticPanels.find(p => p.model === panel.model) && (
+                          <span title={t('fromDb')} className="flex items-center">
+                            <Database className="h-3 w-3 text-blue-400 opacity-60" />
+                          </span>
+                        )}
                       </div>
                       <p className="text-xs text-muted-foreground">{panel.manufacturer} • {panel.power}W</p>
                     </div>
@@ -207,13 +214,13 @@ export function PanelSearch({ onSelectPanel, selectedPanel, onSearchWeb, isLoadi
             </ul>
           ) : (
             <div className="px-6 py-10 text-center flex flex-col items-center">
-              <p className="text-muted-foreground mb-4">Модель або виробник не знайдені.</p>
+              <p className="text-muted-foreground mb-4">{t('notFound')}</p>
               <button
                 onClick={() => onSearchWeb(query)}
                 className="px-6 py-3 bg-orange-500 hover:bg-orange-600 text-white rounded-xl font-bold flex items-center gap-2 transition-all active:scale-95"
               >
                 {isLoading ? <Loader2 className="animate-spin h-5 w-5" /> : <Globe className="h-5 w-5" />}
-                Знайти через ШІ в Інтернеті
+                {t('findWeb')}
               </button>
             </div>
           )}

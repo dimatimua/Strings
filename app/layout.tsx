@@ -1,34 +1,48 @@
-import type { Metadata } from 'next'
-import { Geist, Geist_Mono } from 'next/font/google'
-import { Analytics } from '@vercel/analytics/next'
-import './globals.css'
+import type { Metadata, Viewport } from "next";
+import { Inter } from "next/font/google";
+import "./globals.css";
+import { PwaRegister } from "@/components/pwa-register";
+// НОВЕ: Імпортуємо мовні компоненти
+import { LanguageProvider } from "@/components/language-provider";
+import { LanguageSwitcher } from "@/components/language-switcher";
 
-const _geist = Geist({ subsets: ["latin"] });
-const _geistMono = Geist_Mono({ subsets: ["latin"] });
-export const metadata: Metadata = {
-  title: "TIM-Energy STRINGS",
-  description: "Інженерний калькулятор сонячних стрінгів",
-  manifest: "/manifest.json",
+const inter = Inter({ subsets: ["latin", "cyrillic"] });
+
+export const viewport: Viewport = {
   themeColor: "#f97316",
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 1,
+};
+
+export const metadata: Metadata = {
+  title: "Solar Strings",
+  description: "Розрахунок кількості панелей у стрінгу",
+  manifest: "/manifest.json",
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
-    title: "STRINGS",
+    title: "Strings",
   },
 };
-
 
 export default function RootLayout({
   children,
 }: Readonly<{
-  children: React.ReactNode
+  children: React.ReactNode;
 }>) {
   return (
-    <html lang="uk" className="dark bg-background">
-      <body className="font-sans antialiased min-h-screen">
-        {children}
-        {process.env.NODE_ENV === 'production' && <Analytics />}
+    <html lang="uk" className="dark">
+      <body className={`${inter.className} bg-background text-foreground antialiased relative`}>
+        <PwaRegister />
+        
+        {/* НОВЕ: Огортаємо все в Провайдер мови */}
+        <LanguageProvider>
+          <LanguageSwitcher />
+          {children}
+        </LanguageProvider>
+        
       </body>
     </html>
-  )
+  );
 }
