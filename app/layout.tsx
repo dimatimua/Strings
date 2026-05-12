@@ -22,6 +22,13 @@ export const metadata: Metadata = {
   title: "Solar Strings",
   description: "Розрахунок кількості панелей у стрінгу",
   manifest: "/manifest.json",
+  // --- ДОДАНО: Налаштування іконок (Favicon) ---
+  icons: {
+    icon: '/icon.png',       // Для вкладок браузера
+    shortcut: '/icon.png',  // Для закладок
+    apple: '/icon.png',     // Для головного екрана iPhone
+  },
+  // --------------------------------------------
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
