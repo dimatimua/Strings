@@ -4,7 +4,6 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 
 const translations = {
   uk: {
-    // Пошук (PanelSearch)
     placeholder: "Модель, виробник або фото...",
     brandSearchTitle: "Пошук бренду:",
     brandSearchDesc: "введіть назву (напр. Longi), щоб побачити моделі в базі.",
@@ -18,17 +17,29 @@ const translations = {
     serverError: "Помилка зв'язку з сервером при обробці фото.",
     uploadError: "Не вдалося завантажити фотографію.",
     fromDb: "З бази даних",
-    
-    // Головний екран (SolarDashboard)
     webSearchError: "Не вдалося знайти панель в інтернеті.",
     modulePassport: "Паспорт модуля",
     panelModel: "Модель панелі",
     manufacturer: "Виробник",
     openDatasheet: "Відкрити Datasheet",
     aiScanner: "AI Datasheet Scanner",
+    // --- НОВІ КЛЮЧІ ДЛЯ ТАБЛИЦІ ---
+    min: "Мінімально",
+    exceeded: "Перевищення",
+    max: "Максимально",
+    optimal: "Оптимально",
+    tooLow: "Замало",
+    systemSettings: "Налаштування системи",
+    minTemp: "Мінімальна температура (°C)",
+    maxInverterVoltage: "Макс. напруга інвертора (V)",
+    vocAt: "Voc при",
+    voltageNotice: "* Напруга розрахована з урахуванням температурного коефіцієнта для безпеки обладнання.",
+    configuration: "Конфігурація",
+    panelCount: "Кількість панелей",
+    stringVoltage: "Напруга стрінга",
+    safetyStatus: "Статус безпеки"
   },
   en: {
-    // Search (PanelSearch)
     placeholder: "Model, brand, or photo...",
     brandSearchTitle: "Brand search:",
     brandSearchDesc: "enter a name (e.g. Longi) to see models in the DB.",
@@ -42,14 +53,27 @@ const translations = {
     serverError: "Server connection error during photo processing.",
     uploadError: "Failed to upload photo.",
     fromDb: "From database",
-    
-    // Dashboard (SolarDashboard)
     webSearchError: "Failed to find the panel on the web.",
     modulePassport: "Module Passport",
     panelModel: "Panel Model",
     manufacturer: "Manufacturer",
     openDatasheet: "Open Datasheet",
     aiScanner: "AI Datasheet Scanner",
+    // --- NEW KEYS FOR TABLE ---
+    min: "Minimum",
+    exceeded: "Exceeded",
+    max: "Maximum",
+    optimal: "Optimal",
+    tooLow: "Too Low",
+    systemSettings: "System Settings",
+    minTemp: "Min Temperature (°C)",
+    maxInverterVoltage: "Max Inverter Voltage (V)",
+    vocAt: "Voc at",
+    voltageNotice: "* Voltage is calculated considering the temperature coefficient for equipment safety.",
+    configuration: "Configuration",
+    panelCount: "Panel Count",
+    stringVoltage: "String Voltage",
+    safetyStatus: "Safety Status"
   }
 };
 

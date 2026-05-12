@@ -3,25 +3,28 @@
 import { useState, useEffect } from 'react'
 import { Gauge, CheckCircle2, AlertTriangle, XCircle, ThermometerSnowflake, Zap, Plus, Minus, Info, Settings2 } from 'lucide-react'
 import { type SolarPanel } from '@/lib/solar-panels'
+import { useLanguage } from '@/components/language-provider' // Підключаємо мову
 
 interface ResultsTableProps {
   panel: SolarPanel
 }
 
 function SafetyMeter({ percentage }: { percentage: number }) {
+  const { t } = useLanguage() // Використовуємо переклад у шкалі
+  
   let colorClass = 'bg-emerald-400'
   let textColor = 'text-emerald-400'
   let Icon = CheckCircle2
-  let label = 'Мінімально'
+  let label = t('min')
 
   if (percentage > 100) {
-    colorClass = 'bg-rose-600'; textColor = 'text-rose-500'; Icon = XCircle; label = 'Перевищення'
+    colorClass = 'bg-rose-600'; textColor = 'text-rose-500'; Icon = XCircle; label = t('exceeded')
   } else if (percentage > 95) {
-    colorClass = 'bg-yellow-500'; textColor = 'text-yellow-500'; Icon = AlertTriangle; label = 'Максимально'
+    colorClass = 'bg-yellow-500'; textColor = 'text-yellow-500'; Icon = AlertTriangle; label = t('max')
   } else if (percentage > 85) {
-    colorClass = 'bg-emerald-500'; textColor = 'text-emerald-500'; Icon = CheckCircle2; label = 'Оптимально'
+    colorClass = 'bg-emerald-500'; textColor = 'text-emerald-500'; Icon = CheckCircle2; label = t('optimal')
   } else if (percentage < 70) {
-    colorClass = 'bg-sky-400'; textColor = 'text-sky-400'; Icon = Info; label = 'Замало'
+    colorClass = 'bg-sky-400'; textColor = 'text-sky-400'; Icon = Info; label = t('tooLow')
   }
 
   return (
@@ -44,8 +47,9 @@ function SafetyMeter({ percentage }: { percentage: number }) {
 }
 
 export function ResultsTable({ panel }: ResultsTableProps) {
+  const { t } = useLanguage() // Підключаємо переклад до таблиці
+
   const [frostTemp, setFrostTemp] = useState(-28)
-  // Встановлено 800V за замовчуванням
   const [inverterLimit, setInverterLimit] = useState(800)
   const [panelCount, setPanelCount] = useState(0)
 
@@ -73,11 +77,11 @@ export function ResultsTable({ panel }: ResultsTableProps) {
           <div className="space-y-6">
             <div className="flex items-center gap-2 mb-2">
               <Settings2 className="h-5 w-5 text-blue-400" />
-              <h3 className="text-lg font-bold text-white uppercase tracking-wider">Налаштування системи</h3>
+              <h3 className="text-lg font-bold text-white uppercase tracking-wider">{t('systemSettings')}</h3>
             </div>
             <div className="space-y-4">
               <div className="flex flex-col gap-2">
-                <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Мінімальна температура (°C)</label>
+                <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">{t('minTemp')}</label>
                 <div className="flex items-center gap-3 bg-black/20 p-2 rounded-xl border border-white/5 w-fit">
                   <button onClick={() => setFrostTemp(prev => prev - 1)} className="p-2 hover:bg-white/10 rounded-lg text-white transition-all active:scale-90"><Minus className="h-4 w-4" /></button>
                   <span className="font-mono font-bold text-blue-400 w-12 text-center text-xl">{frostTemp}</span>
@@ -85,7 +89,7 @@ export function ResultsTable({ panel }: ResultsTableProps) {
                 </div>
               </div>
               <div className="flex flex-col gap-2">
-                <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Макс. напруга інвертора (V)</label>
+                <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">{t('maxInverterVoltage')}</label>
                 <div className="flex items-center gap-3 bg-black/20 p-2 rounded-xl border border-white/5 w-fit">
                   <button onClick={() => setInverterLimit(prev => Math.max(0, prev - 10))} className="p-2 hover:bg-white/10 rounded-lg text-white transition-all active:scale-90"><Minus className="h-4 w-4" /></button>
                   <input 
@@ -106,14 +110,14 @@ export function ResultsTable({ panel }: ResultsTableProps) {
                 <ThermometerSnowflake className="h-6 w-6 text-orange-400" />
               </div>
               <div>
-                <p className="text-[10px] uppercase font-bold text-muted-foreground leading-none mb-1.5">Voc при {frostTemp}°C</p>
+                <p className="text-[10px] uppercase font-bold text-muted-foreground leading-none mb-1.5">{t('vocAt')} {frostTemp}°C</p>
                 <p className="text-2xl font-mono font-black text-orange-400 leading-none">
                   {vFrostSingle.toFixed(2)}<span className="text-sm ml-1">V</span>
                 </p>
               </div>
             </div>
             <div className="text-[10px] text-muted-foreground italic md:text-right max-w-[240px]">
-              * Напруга розрахована з урахуванням температурного коефіцієнта для безпеки обладнання.
+              {t('voltageNotice')}
             </div>
           </div>
         </div>
@@ -121,17 +125,17 @@ export function ResultsTable({ panel }: ResultsTableProps) {
 
       <div className="w-full">
         <div className="hidden md:grid grid-cols-4 px-8 py-4 border-b border-white/5 bg-white/[0.02] text-[10px] font-black text-muted-foreground uppercase tracking-widest">
-          <div>Конфігурація</div>
-          <div className="text-center">Кількість панелей</div>
-          <div className="text-center">Напруга стрінга</div>
-          <div>Статус безпеки</div>
+          <div>{t('configuration')}</div>
+          <div className="text-center">{t('panelCount')}</div>
+          <div className="text-center">{t('stringVoltage')}</div>
+          <div>{t('safetyStatus')}</div>
         </div>
 
         <div className="p-6 md:p-8 hover:bg-white/[0.03] transition-all duration-300">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-y-8 gap-x-4 md:gap-x-8 items-center">
             
             <div className="flex flex-col">
-              <span className="md:hidden text-[10px] font-black text-muted-foreground uppercase tracking-widest mb-3">Конфігурація</span>
+              <span className="md:hidden text-[10px] font-black text-muted-foreground uppercase tracking-widest mb-3">{t('configuration')}</span>
               <div className="flex items-center gap-3">
                 <div className="p-2 bg-blue-500/10 rounded-lg shrink-0">
                   <Zap className="h-5 w-5 text-blue-400" />
@@ -144,7 +148,7 @@ export function ResultsTable({ panel }: ResultsTableProps) {
             </div>
 
             <div className="flex flex-col md:items-center">
-              <span className="md:hidden text-[10px] font-black text-muted-foreground uppercase tracking-widest mb-3">Кількість панелей</span>
+              <span className="md:hidden text-[10px] font-black text-muted-foreground uppercase tracking-widest mb-3">{t('panelCount')}</span>
               <div className="flex items-center gap-2 md:gap-3">
                 <button onClick={() => setPanelCount(prev => Math.max(0, prev - 1))} disabled={panelCount <= 0} className="p-1.5 md:p-2 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-muted-foreground hover:text-white transition-all active:scale-90"><Minus className="h-4 w-4" /></button>
                 <span className="inline-flex min-w-[50px] md:min-w-[60px] justify-center py-1.5 md:py-2 rounded-xl bg-orange-500/10 border border-orange-500/20 text-orange-400 font-mono font-black text-xl md:text-2xl shadow-inner">
@@ -157,7 +161,7 @@ export function ResultsTable({ panel }: ResultsTableProps) {
             <div className="col-span-2 h-px bg-white/5 md:hidden my-1"></div>
 
             <div className="flex flex-col md:items-center">
-              <span className="md:hidden text-[10px] font-black text-muted-foreground uppercase tracking-widest mb-3">Напруга стрінга</span>
+              <span className="md:hidden text-[10px] font-black text-muted-foreground uppercase tracking-widest mb-3">{t('stringVoltage')}</span>
               <div>
                 <p className="font-mono text-emerald-400 font-black text-2xl">
                   {stringVoltage > 0 ? stringVoltage.toFixed(1) : "0.0"}<span className="text-sm ml-1 opacity-70">V</span>
@@ -167,7 +171,7 @@ export function ResultsTable({ panel }: ResultsTableProps) {
             </div>
 
             <div className="flex flex-col w-full">
-              <span className="md:hidden text-[10px] font-black text-muted-foreground uppercase tracking-widest mb-3">Статус безпеки</span>
+              <span className="md:hidden text-[10px] font-black text-muted-foreground uppercase tracking-widest mb-3">{t('safetyStatus')}</span>
               <SafetyMeter percentage={isNaN(safetyPercentage) ? 0 : safetyPercentage} />
             </div>
 
