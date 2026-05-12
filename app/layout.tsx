@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
-import { PwaRegister } from "@/components/pwa-register";
+// import { PwaRegister } from "@/components/pwa-register";
 // НОВЕ: Імпортуємо мовні компоненти
 import { LanguageProvider } from "@/components/language-provider";
 import { LanguageSwitcher } from "@/components/language-switcher";
