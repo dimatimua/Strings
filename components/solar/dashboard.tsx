@@ -5,8 +5,11 @@ import { PanelSearch } from './panel-search'
 import { ResultsTable } from './results-table'
 import { type SolarPanel } from '@/lib/solar-panels'
 import { Sun, ShieldCheck, Database, FileText } from 'lucide-react'
+import { useLanguage } from '@/components/language-provider' // Підключаємо мову
 
 export function SolarDashboard() {
+  const { t } = useLanguage() // Ініціалізуємо переклад
+  
   const [selectedPanel, setSelectedPanel] = useState<SolarPanel | null>(null)
   const [loading, setLoading] = useState(false)
 
@@ -23,7 +26,7 @@ export function SolarDashboard() {
       if (data && !data.error) {
         setSelectedPanel(data)
       } else {
-        alert("Не вдалося знайти панель в інтернеті.")
+        alert(t('webSearchError')) // Переклад помилки
       }
     } catch (e) {
       console.error(e)
@@ -41,7 +44,6 @@ export function SolarDashboard() {
               <Sun className="h-7 w-7 text-yellow-500 animate-pulse" />
               <div className="absolute inset-0 bg-yellow-500/20 blur-xl rounded-full" />
             </div>
-            {/* ОНОВЛЕНИЙ БРЕНДИНГ ТУТ */}
             <h1 className="text-xl font-black tracking-tighter uppercase italic text-white">
               TIM-Energy <span className="text-orange-500">STRINGS</span>
             </h1>
@@ -49,7 +51,7 @@ export function SolarDashboard() {
           <div className="hidden md:flex items-center gap-6 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
             <div className="flex items-center gap-2">
               <ShieldCheck className="h-4 w-4 text-emerald-500" />
-              AI Datasheet Scanner
+              {t('aiScanner')}
             </div>
           </div>
         </div>
@@ -77,11 +79,15 @@ export function SolarDashboard() {
                   <Database className="h-16 w-16" />
                 </div>
                 
-                <h3 className="font-black text-xs uppercase tracking-[0.2em] text-orange-500 mb-6">Паспорт модуля</h3>
+                <h3 className="font-black text-xs uppercase tracking-[0.2em] text-orange-500 mb-6">
+                  {t('modulePassport')}
+                </h3>
                 
                 <div className="space-y-5">
                   <div className="space-y-1">
-                    <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Модель панелі</p>
+                    <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
+                      {t('panelModel')}
+                    </p>
                     <p className="text-lg font-bold text-white leading-tight">
                       {selectedPanel.model || (selectedPanel as any).model_name}
                     </p>
@@ -99,11 +105,12 @@ export function SolarDashboard() {
                   </div>
 
                   <div className="pt-4 border-t border-white/5">
-                    <p className="text-[10px] font-bold text-muted-foreground uppercase mb-1">Виробник</p>
+                    <p className="text-[10px] font-bold text-muted-foreground uppercase mb-1">
+                      {t('manufacturer')}
+                    </p>
                     <p className="font-bold text-white">{selectedPanel.manufacturer}</p>
                   </div>
 
-                  {/* Кнопка PDF Datasheet */}
                   {(selectedPanel as any).pdf_url && (
                     <div className="pt-4">
                       <a 
@@ -113,7 +120,9 @@ export function SolarDashboard() {
                         className="w-full flex items-center justify-center gap-2 p-3 bg-blue-500/10 hover:bg-blue-500/20 border border-blue-500/30 rounded-xl text-blue-400 transition-colors group/pdf"
                       >
                         <FileText className="h-5 w-5 group-hover/pdf:scale-110 transition-transform" />
-                        <span className="font-bold text-sm uppercase tracking-wider">Відкрити Datasheet</span>
+                        <span className="font-bold text-sm uppercase tracking-wider">
+                          {t('openDatasheet')}
+                        </span>
                       </a>
                     </div>
                   )}

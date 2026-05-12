@@ -4,6 +4,7 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 
 const translations = {
   uk: {
+    // Пошук (PanelSearch)
     placeholder: "Модель, виробник або фото...",
     brandSearchTitle: "Пошук бренду:",
     brandSearchDesc: "введіть назву (напр. Longi), щоб побачити моделі в базі.",
@@ -17,8 +18,17 @@ const translations = {
     serverError: "Помилка зв'язку з сервером при обробці фото.",
     uploadError: "Не вдалося завантажити фотографію.",
     fromDb: "З бази даних",
+    
+    // Головний екран (SolarDashboard)
+    webSearchError: "Не вдалося знайти панель в інтернеті.",
+    modulePassport: "Паспорт модуля",
+    panelModel: "Модель панелі",
+    manufacturer: "Виробник",
+    openDatasheet: "Відкрити Datasheet",
+    aiScanner: "AI Datasheet Scanner",
   },
   en: {
+    // Search (PanelSearch)
     placeholder: "Model, brand, or photo...",
     brandSearchTitle: "Brand search:",
     brandSearchDesc: "enter a name (e.g. Longi) to see models in the DB.",
@@ -32,6 +42,14 @@ const translations = {
     serverError: "Server connection error during photo processing.",
     uploadError: "Failed to upload photo.",
     fromDb: "From database",
+    
+    // Dashboard (SolarDashboard)
+    webSearchError: "Failed to find the panel on the web.",
+    modulePassport: "Module Passport",
+    panelModel: "Panel Model",
+    manufacturer: "Manufacturer",
+    openDatasheet: "Open Datasheet",
+    aiScanner: "AI Datasheet Scanner",
   }
 };
 
@@ -60,7 +78,9 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
     localStorage.setItem('app-lang', lang);
   };
 
-  const t = (key: keyof Translations) => translations[language][key] || key;
+  const t = (key: keyof Translations) => {
+    return translations[language][key as keyof Translations] || key;
+  };
 
   return (
     <LanguageContext.Provider value={{ language, setLanguage: handleSetLanguage, t }}>
@@ -71,6 +91,8 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
 
 export const useLanguage = () => {
   const context = useContext(LanguageContext);
-  if (!context) throw new Error("useLanguage must be used within LanguageProvider");
+  if (!context) {
+    throw new Error("useLanguage must be used within LanguageProvider");
+  }
   return context;
 };
